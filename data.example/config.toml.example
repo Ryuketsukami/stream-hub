@@ -1,0 +1,9 @@
+# Your settings. Every key is optional; see hub/defaults.toml for all of them and their defaults.
+
+[stream]
+# platforms = ["twitch", "kick", "youtube"]
+# language = "en"
+
+[avatar]
+# character = "mira"   # a folder under characters/; not needed while there is only one
+# view = "bust"        # a view named in characters/<name>/character.toml

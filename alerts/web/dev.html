@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Alerts dev panel</title>
+<link rel="stylesheet" href="/static/dev.css">
+</head>
+<body>
+<header>
+  <h1>Alerts dev panel</h1>
+  <p id="connection" class="pill off">not connected</p>
+  <p id="obs" class="pill off">OBS overlay: not connected</p>
+  <p id="session" class="note"></p>
+</header>
+
+<main>
+  <div class="column">
+    <section class="panel">
+      <h2>Fire a test donation</h2>
+      <form id="donation-form" autocomplete="off">
+        <label>Platform <select name="platform"></select></label>
+        <label>Kind <select name="kind"></select></label>
+        <label>Amount <input name="amount" type="number" min="0" step="any" value="5" required></label>
+        <label>Currency <input name="currency" value="USD" maxlength="3" size="4"></label>
+        <label>Count <input name="count" type="number" min="1" step="1" value="1" required></label>
+        <label class="wide">User <input name="user" value="sam" maxlength="64" required></label>
+        <label class="wide">Message <textarea name="message" rows="2" maxlength="500">hello from the dev panel</textarea></label>
+        <button type="submit" class="primary">Send donation</button>
+      </form>
+      <p id="result" class="note" role="status"></p>
+      <h3>One click per tier</h3>
+      <div id="presets" class="buttons"></div>
+    </section>
+
+    <section class="panel">
+      <h2>Rules in effect</h2>
+      <p id="rules-error" class="error" hidden></p>
+      <table id="tiers">
+        <thead><tr><th>Tier</th><th>From</th><th>Effect</th><th>Seconds</th><th>Speaks</th></tr></thead>
+        <tbody></tbody>
+      </table>
+      <dl id="rules"></dl>
+      <p class="note">Your file: <code id="rules-path"></code> <span id="rules-missing"></span></p>
+      <p class="note">Defaults: <code id="rules-default"></code></p>
+      <p class="note">A saved change applies to the next donation. No restart is needed.</p>
+    </section>
+  </div>
+
+  <div class="column">
+    <section class="panel">
+      <div class="heading">
+        <h2>Overlay preview</h2>
+        <label class="inline"><input type="checkbox" id="sound" checked> Sound in this preview</label>
+      </div>
+      <div id="preview" class="checker">
+        <iframe id="overlay-frame" title="Overlay preview"></iframe>
+      </div>
+      <p id="sound-warning" class="error" hidden>OBS is connected and the preview has sound on, so speech plays twice. Untick the box while you are live.</p>
+      <p class="note">Speech engine: <strong id="engine-name"></strong> (setting: <code id="engine-setting"></code>). <span id="engine-note"></span></p>
+    </section>
+
+    <section class="panel">
+      <div class="heading">
+        <h2>Queue</h2>
+        <div class="buttons">
+          <button type="button" data-action="skip">Skip</button>
+          <button type="button" data-action="clear">Clear all</button>
+          <button type="button" id="pause" data-action="pause">Pause</button>
+        </div>
+      </div>
+      <ol id="queue" class="entries"></ol>
+      <h3>History</h3>
+      <ol id="history" class="entries"></ol>
+    </section>
+  </div>
+</main>
+<script src="/static/dev.js"></script>
+</body>
+</html>

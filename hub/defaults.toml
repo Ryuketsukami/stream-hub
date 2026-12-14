@@ -1,0 +1,56 @@
+# Defaults for every setting. Override any of them in data/config.toml.
+
+[stream]
+language = "en"
+# The picture sent to every platform. Kick takes at most 1920x1080 at 60 frames, H.264.
+width = 1920
+height = 1080
+fps = 60
+video_kbps = 6000
+audio_kbps = 160
+platforms = ["twitch", "kick", "youtube"]
+
+[relay]
+# OBS sends one stream here; the relay passes it on to each platform.
+host = "127.0.0.1"
+rtmp_port = 1935
+path = "live"
+
+[platforms.twitch]
+ingest = "rtmps://ingest.global-contribute.live-video.net/app"
+key_secret = "TWITCH_STREAM_KEY"
+
+[platforms.kick]
+# Kick shows the address next to the key in the Creator Dashboard.
+ingest_secret = "KICK_STREAM_URL"
+key_secret = "KICK_STREAM_KEY"
+
+[platforms.youtube]
+ingest = "rtmps://a.rtmps.youtube.com/live2"
+key_secret = "YOUTUBE_STREAM_KEY"
+
+[alerts]
+host = "127.0.0.1"
+port = 8781
+
+[avatar]
+# The avatar page that OBS shows as a browser source. A fixed port: the page keeps its saved tuning per port.
+host = "127.0.0.1"
+port = 8782
+# A folder name under data/characters. Empty: the only character there is.
+character = ""
+# A view named in the character's character.toml, or "default" (the view the model was built with).
+view = "default"
+# What drives the avatar: "camera" (webcam and microphone), "mouse", or "demo" (a scripted act).
+mode = "camera"
+background = "transparent"
+# Empty: the engine copy that `hub avatar install` fetches into data/cache/keshin2d.
+engine_dir = ""
+
+[clips]
+shorts_per_stream = 5
+long_per_stream = 1
+# The first streams wait for a yes before anything is posted.
+approve_first_streams = 3
+short_width = 1080
+short_height = 1920

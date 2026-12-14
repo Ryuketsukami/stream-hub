@@ -1,0 +1,18 @@
+# Everything personal lives in data/ and never goes into git.
+/data/
+.env
+.env.*
+service.json
+
+# Python
+.venv/
+__pycache__/
+*.egg-info/
+.pytest_cache/
+
+# Large media, wherever it turns up.
+*.mp4
+*.mkv
+*.mov
+*.flv
+*.wav

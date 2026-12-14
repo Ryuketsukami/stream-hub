@@ -1,0 +1,222 @@
+/* The page OBS shows. 1920x1080, nothing painted where there is no alert. */
+
+html, body {
+  margin: 0;
+  width: 1920px;
+  height: 1080px;
+  overflow: hidden;
+  background: transparent;
+}
+
+body {
+  font-family: "Segoe UI", system-ui, -apple-system, "Helvetica Neue", Arial, sans-serif;
+  color: #ffffff;
+}
+
+#stage, .alert {
+  position: absolute;
+  inset: 0;
+}
+
+.alert {
+  --accent: #38d6ff;
+  --headline-size: 58px;
+  display: flex;
+  justify-content: center;
+  align-items: flex-start;
+  padding-top: 84px;
+}
+
+.alert[data-effect="confetti"] { --accent: #ff5fd2; --headline-size: 64px; }
+.alert[data-effect="shake"] { --accent: #ff7a1a; --headline-size: 70px; }
+.alert[data-effect="spotlight"] { --accent: #ffd75e; --headline-size: 78px; align-items: center; padding-top: 0; }
+
+.card {
+  position: relative;
+  box-sizing: border-box;
+  min-width: 620px;
+  max-width: 1280px;
+  padding: 30px 56px 38px;
+  border: 5px solid var(--accent);
+  border-radius: 30px;
+  background: rgba(13, 14, 22, 0.95);
+  box-shadow: 0 22px 70px rgba(0, 0, 0, 0.6), 0 0 44px color-mix(in srgb, var(--accent) 45%, transparent);
+  text-align: center;
+  overflow: hidden;
+  animation: drop-in 520ms cubic-bezier(0.2, 0.9, 0.25, 1.15) both;
+}
+
+.labels {
+  display: flex;
+  justify-content: center;
+  gap: 14px;
+  margin-bottom: 14px;
+  font-size: 24px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.labels span {
+  padding: 5px 18px 6px;
+  border-radius: 999px;
+}
+
+.platform { background: #5b6072; color: #ffffff; }
+.alert[data-platform="twitch"] .platform { background: #9146ff; }
+.alert[data-platform="youtube"] .platform { background: #e0002b; }
+.alert[data-platform="kick"] .platform { background: #53fc18; color: #0b1206; }
+.tier { background: var(--accent); color: #10111a; }
+
+/* Each has a height limit. overlay.js shrinks the letters of long text until it fits. */
+.headline, .message {
+  margin: 0;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+  text-wrap: balance;
+}
+
+.headline {
+  max-height: calc(var(--headline-size) * 2.3);
+  font-size: var(--headline-size);
+  font-weight: 800;
+  line-height: 1.12;
+  text-shadow: 0 3px 0 rgba(0, 0, 0, 0.45);
+}
+
+.message {
+  box-sizing: content-box;
+  max-height: 320px;
+  margin-top: 18px;
+  padding-top: 18px;
+  border-top: 2px solid rgba(255, 255, 255, 0.16);
+  color: #eef0f8;
+  font-size: 40px;
+  font-weight: 500;
+  line-height: 1.3;
+}
+
+@keyframes drop-in {
+  from { transform: translateY(-160%); }
+  to { transform: translateY(0); }
+}
+
+@keyframes leave {
+  to { transform: translateY(-50px); }
+}
+
+/* confetti: the card pops and paper falls over the whole picture */
+
+.alert[data-effect="confetti"] .card { animation-name: pop-in; animation-duration: 600ms; }
+
+@keyframes pop-in {
+  0% { transform: scale(0.3); opacity: 0; }
+  60% { transform: scale(1.08); opacity: 1; }
+  100% { transform: scale(1); }
+}
+
+.confetti {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+}
+
+.piece {
+  position: absolute;
+  top: -40px;
+  left: var(--x);
+  width: var(--size);
+  height: calc(var(--size) * 0.55);
+  background: var(--colour);
+  border-radius: 2px;
+  animation: fall var(--fall) linear var(--wait) infinite;
+}
+
+@keyframes fall {
+  from { transform: translate(0, 0) rotate(0deg); }
+  to { transform: translate(var(--drift), 1160px) rotate(var(--turn)); }
+}
+
+/* shake: the card slams in, then rattles */
+
+.alert[data-effect="shake"] .card {
+  border-width: 7px;
+  outline: 6px solid rgba(255, 122, 26, 0.5);
+  outline-offset: 12px;
+  animation: slam 380ms cubic-bezier(0.3, 1.5, 0.5, 1) both, rattle 620ms linear 380ms 3, rattle 620ms linear 4s 2, ring 1.1s ease-in-out infinite alternate;
+}
+
+@keyframes ring {
+  from { outline-offset: 8px; outline-color: rgba(255, 122, 26, 0.7); }
+  to { outline-offset: 22px; outline-color: rgba(255, 122, 26, 0.15); }
+}
+
+@keyframes slam {
+  from { transform: scale(2.2); opacity: 0; }
+  to { transform: scale(1); opacity: 1; }
+}
+
+@keyframes rattle {
+  0%, 100% { transform: translate(0, 0) rotate(0deg); }
+  10% { transform: translate(-22px, 8px) rotate(-1.6deg); }
+  25% { transform: translate(20px, -10px) rotate(1.4deg); }
+  40% { transform: translate(-16px, -6px) rotate(-1deg); }
+  55% { transform: translate(14px, 9px) rotate(0.9deg); }
+  70% { transform: translate(-9px, 4px) rotate(-0.5deg); }
+  85% { transform: translate(6px, -3px) rotate(0.3deg); }
+}
+
+/* spotlight: the picture darkens, the card sits in the middle with light turning behind it */
+
+.dim {
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(ellipse 62% 58% at 50% 50%, rgba(5, 5, 10, 0.35) 0%, rgba(5, 5, 10, 0.86) 100%);
+  animation: fade-in 500ms ease-out both;
+}
+
+.rays {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 1700px;
+  height: 1700px;
+  margin: -850px 0 0 -850px;
+  border-radius: 50%;
+  background: repeating-conic-gradient(from 0deg, rgba(255, 215, 94, 0.42) 0deg 9deg, transparent 9deg 24deg);
+  -webkit-mask-image: radial-gradient(circle, #000 18%, transparent 66%);
+  mask-image: radial-gradient(circle, #000 18%, transparent 66%);
+  animation: fade-in 700ms ease-out both, turn 26s linear infinite;
+}
+
+.alert[data-effect="spotlight"] .card {
+  max-width: 1400px;
+  padding: 40px 72px 48px;
+  border-width: 7px;
+  animation: rise 700ms cubic-bezier(0.2, 0.9, 0.25, 1.1) both, glow 2.2s ease-in-out 700ms infinite alternate;
+}
+
+@keyframes fade-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes turn {
+  to { transform: rotate(360deg); }
+}
+
+@keyframes rise {
+  from { transform: scale(0.5) translateY(80px); opacity: 0; }
+  to { transform: scale(1) translateY(0); opacity: 1; }
+}
+
+@keyframes glow {
+  from { box-shadow: 0 22px 70px rgba(0, 0, 0, 0.6), 0 0 50px rgba(255, 215, 94, 0.45); }
+  to { box-shadow: 0 22px 70px rgba(0, 0, 0, 0.6), 0 0 130px rgba(255, 215, 94, 0.95); }
+}
+
+/* leaving: last in the file so it wins over every effect's own animation */
+
+.alert { transition: opacity 450ms ease-in; }
+.alert.leaving { opacity: 0; }
+.alert.leaving .card { animation: leave 450ms ease-in both; }
