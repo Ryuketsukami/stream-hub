@@ -33,3 +33,18 @@ def test_the_command_writes_names_as_they_are(tmp_path, capsys):
     assert "1 expressions, 30 frames" in capsys.readouterr().out
     assert json.loads(out.read_text(encoding="utf-8"))["frames"][0]["expression"] == "ぽかん"
     assert reel.main([str(out)]) == 2
+
+
+def test_a_gesture_reel_fires_each_gesture_once_on_a_still_face(tmp_path, capsys):
+    made = reel.gesture_reel([("nod", "nod"), ("wave", "a wave")], seconds=3.0)
+    assert len(made["frames"]) == 180 and made["gestures"] == ["nod", "wave"]
+    fired = [(index, frame["gesture"]) for index, frame in enumerate(made["frames"]) if "gesture" in frame]
+    assert fired == [(12, "nod"), (102, "wave")], f"each gesture should fire once, 0.4 s into its section, got {fired}"
+    assert all(frame["yaw"] == 0 and frame["pitch"] == 0 and frame["expression"] == "neutral" for frame in made["frames"]), "only the gesture should move"
+    assert [name for name, _, _ in compose.sections(made)] == ["nod", "a wave"]
+    with pytest.raises(ValueError, match="too short"):
+        reel.gesture_reel([("nod", "nod")], seconds=0.3)
+    out = tmp_path / "gestures.json"
+    assert reel.main([str(out), "--gestures", "bounce", "--seconds", "2"]) == 0
+    assert "1 gestures, 60 frames" in capsys.readouterr().out
+    assert json.loads(out.read_text(encoding="utf-8"))["frames"][12]["gesture"] == "bounce"

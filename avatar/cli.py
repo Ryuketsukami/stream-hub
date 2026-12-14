@@ -8,7 +8,7 @@ from pathlib import Path
 
 from hub import config
 
-from . import characters, engine, rig, server
+from . import characters, engine, gestures, rig, server
 
 
 def _settings_and_engine() -> tuple[dict, Path]:
@@ -88,6 +88,45 @@ def _rig(args: argparse.Namespace) -> int:
     return 0
 
 
+def _gestures(args: argparse.Namespace) -> int:
+    settings = config.load_settings()
+    name = _character(settings, args.character) if characters.names() else None
+    try:
+        found = gestures.known(name)
+    except ValueError as error:
+        print(str(error), file=sys.stderr)
+        return 1
+    for gesture, definition in found.items():
+        own = "" if gesture in gestures.BUILTIN and definition == gestures.BUILTIN[gesture] else f"  (from {name}'s character.toml)"
+        print(f"{gesture}  {definition['seconds']:g} s  {definition['about']}{own}")
+    folder = engine.engine_dir(settings)
+    if engine.installed(folder):
+        fitted, total = gestures.engine_fit(folder)
+        print(f"engine: {fitted} of {total} hook points found" + ("" if fitted == total else "; this engine copy differs from the fixed commit, so some gestures do nothing"))
+    return 0
+
+
+def _gesture(args: argparse.Namespace) -> int:
+    settings = config.load_settings()
+    host, port = str(settings["avatar"]["host"]), int(settings["avatar"]["port"])
+    name = _character(settings, args.character) if characters.names() else None
+    try:
+        found = gestures.known(name)
+    except ValueError as error:
+        print(str(error), file=sys.stderr)
+        return 1
+    if args.name not in found:
+        print(f"there is no gesture {args.name!r} (gestures: {', '.join(found)})", file=sys.stderr)
+        return 1
+    try:
+        gestures.fire({"": "127.0.0.1", "0.0.0.0": "127.0.0.1"}.get(host, host), port, args.name)
+    except OSError as error:
+        print(f"the gesture was not sent; is `hub avatar serve` running? ({error})", file=sys.stderr)
+        return 1
+    print(f"gesture {args.name} sent to the avatar pages on {host}:{port}")
+    return 0
+
+
 def _url(args: argparse.Namespace) -> int:
     settings = config.load_settings()
     name = _character(settings, args.character)
@@ -163,6 +202,13 @@ def register(commands: argparse._SubParsersAction) -> None:
         if action == "restore":
             keep.add_argument("--replace", action="store_true", help="overwrite what is in the engine")
         keep.set_defaults(run=_rig)
+    listed = avatar.add_parser("gestures", help="list the gestures the character can play")
+    listed.add_argument("--character")
+    listed.set_defaults(run=_gestures)
+    gesture = avatar.add_parser("gesture", help="play a gesture on every open avatar page")
+    gesture.add_argument("name")
+    gesture.add_argument("--character")
+    gesture.set_defaults(run=_gesture)
     url = avatar.add_parser("url", help="print the page address for an OBS browser source")
     url.add_argument("--character")
     url.add_argument("--view", help="a view from the character's character.toml, or `default`")

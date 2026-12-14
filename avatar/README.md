@@ -20,6 +20,8 @@ uv run hub avatar save <name> [--engine dir] [--work dir]              # gather 
 uv run hub avatar restore <name> [--engine dir] [--work dir] [--replace]   # put a saved rig back into the engine
 uv run hub avatar url [--character n] [--view v] [--mode camera|mouse|demo] [--background transparent|green|dark|white|room]
 uv run hub avatar serve                        # serve the page until Ctrl+C or `hub avatar stop`
+uv run hub avatar gestures [--character n]     # list the gestures the character can play
+uv run hub avatar gesture <name>               # play one on every open avatar page
 uv run hub avatar stop
 ```
 
@@ -64,6 +66,49 @@ Tuning (how far the head turns, mouth size, sway) is done in the engine's own pa
 
 A character is built from one front-facing picture with the engine's own tool chain. An agent runs it, and it costs generated pictures on a paid plan: 36 to 40 per character so far, about 85 minutes of agent time. `BUILD.md` is the recipe.
 
+## Gestures
+
+The engine tracks a face: head, eyes, brows and mouth. The body follows the head. It has no hand tracking, and its arms hang and swing. A gesture is a short scripted move played on top of the tracking, fired by a command while the stream runs:
+
+```
+uv run hub avatar gestures        # nod, shake, tilt, bounce, sway, laugh, and the character's own
+uv run hub avatar gesture nod
+```
+
+`gesture` sends the name to the running page server, and every open avatar page plays it within a fifth of a second. An OBS browser source gets no key presses, so the key belongs outside the page: bind the command to a hotkey or a button. A button that can only open an address can use `http://127.0.0.1:8782/hub/gesture?name=nod`. The server refuses that address when a web page on another site asks for it.
+
+Six gestures come built in and need nothing from the model: `nod`, `shake`, `tilt`, `bounce`, `sway`, `laugh`. A character adds its own in `character.toml`. A gesture is a length in seconds and a list of moves that run together. `start` and `end` (seconds) limit a move to a part of the gesture.
+
+| Move | Options | What it does |
+|---|---|---|
+| `nod` | `degrees`, `times` | The head dips and comes back. The body follows as it does for a real nod. |
+| `shake` | `degrees`, `times` | The head turns left and right. |
+| `tilt` | `degrees`, `times` | The head tilts and returns. With `times` it tilts to one side, then the other. |
+| `look` | `yaw`, `pitch` | The head turns to a direction, holds, and returns. |
+| `lean` | `amount`, `times` | The body leans to one side, then the other. |
+| `bounce` | `pixels`, `times` | The whole body sinks and comes back. In a whole-body model the knees bend. |
+| `shrug` | `pixels`, `times` | The shoulders lift. |
+| `show` | `layers` | Layers of the model that are hidden otherwise are drawn, with a short cross-fade. |
+| `hide` | `layers` | Layers are not drawn, with the same cross-fade. |
+| `swing` | `part`, `degrees`, `times`, `offset` | A swinging part of the model (its `id` in `model.json`) turns back and forth around `offset`. |
+
+`show`, `hide` and `swing` make an arm gesture as a pose swap: a second drawing of an arm, raised, is in the model as layers with `"hidden": true`. The gesture shows it, hides the hanging arm, and turns the hand at the wrist:
+
+```toml
+[gestures.wave]
+about = "a small wave"
+seconds = 2.6
+moves = [
+    { move = "show", layers = ["raised arm", "raised hand"] },
+    { move = "hide", layers = ["upper arm", "forearm"] },
+    { move = "swing", part = "waveHand", degrees = 14, times = 4, start = 0.3, end = 2.3 },
+]
+```
+
+It is a fixed pose that plays, not the streamer's real hand. Each pose is one more drawing in the rig.
+
+How it reaches the engine: the page server adds `addon/gestures.js` to the engine's page and changes four lines of the engine's scripts as it serves them (`gestures.py`, `PATCHES`), so the engine calls the add-on once per frame. Nothing in the engine's folder is changed. The lines belong to the engine's fixed commit. `hub avatar gestures` ends with how many of the four it found; a line that is missing is left alone, and the gestures that need it do nothing.
+
 ## Keep a rig in its own repository
 
 This repo ignores its whole data folder, so no character is ever committed here. A rig still deserves a history: it cost two hours and about forty paid pictures, and a later fix needs the build files. Give each character its own git repository, rooted at the character's folder:
@@ -100,6 +145,8 @@ node avatar/lab/keshin2d_record.mjs data/cache/keshin2d timeline.json frames --m
 ```
 
 It needs Node and Chrome, and it borrows the engine's own headless-Chrome settings (`partsgen/tools/chromeclose.mjs`). Tested on Windows only.
+
+A timeline frame with `"gesture": "<name>"` fires that gesture as the frame starts. That needs `--base-url` with `hub avatar serve` running, because the gestures belong to the page server. `python -m avatar.lab.reel out.json --gestures nod wave` writes a timeline that plays one gesture after the other on a still face.
 
 ## Decisions
 

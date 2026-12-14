@@ -16,6 +16,8 @@ Writes 810 frames at 30 per second (27 seconds): rest with a blink, turn left an
 uv run python -m avatar.lab.reel reel.json "怒り=angry" "むぅ=pout"
 ```
 
+With `--gestures` the names are gestures instead (`hub avatar gestures`): each section holds a still face and fires one gesture, for the Keshin2D recorder run through `hub avatar serve`.
+
 The motion script shows four expressions every engine has. A finished model has more, under the engine's own names. The reel holds each one for a few seconds while the head sways, with the caption you give it. The Keshin2D adapter plays it like any other timeline.
 
 ## The side-by-side video

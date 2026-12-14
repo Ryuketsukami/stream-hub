@@ -59,7 +59,7 @@ def running(data_folder, fake_engine, built_model):
 def test_serves_the_engine_and_the_characters_model(running):
     port, _ = running
     page, headers = get(port, "/index.html?model=mira&ui=0")
-    assert page == "<html>engine page</html>"
+    assert page.startswith("<html>engine page</html>"), "the engine's page, with the gesture add-on's script tag after it"
     assert headers["Cache-Control"] == "no-store", "the page must not be cached, or a rebuilt model would not show"
     assert get(port, "/js/avatar.js")[1]["Content-Type"].startswith("text/javascript")
     assert json.loads(get(port, "/models/mira/model.json")[0]) == {"from": "character"}

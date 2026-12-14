@@ -130,6 +130,17 @@ Check it the way the streamer looks at it: record the whole-body view through th
 
 The engine tracks the face only. Arms hang and swing. They cannot be posed, and there is no hand tracking. Say so before the streamer expects a wave.
 
+## An arm gesture is a second drawing of the arm
+
+The engine cannot pose an arm. A wave, a peace sign or a thumbs up is a pose swap (`avatar/README.md`, "Gestures"): the gesture shows a raised arm that sits in the model as hidden layers and hides the hanging one. The first one cost one picture and about 50 minutes of agent time. It needs the arms as their own layers (the section above).
+
+- **One picture.** Give the image tool the model at rest, in the frame of the base pictures, and ask for it "with a single change": that arm raised, everything else the same. Draw guide lines on the reference for where the hand must end. Cut the arm out by script. The rest of the generated picture is thrown away, so its face may drift.
+- **Keep the hand clear of the head.** Every head layer is drawn above every body layer, so a hand that overlaps the hair or the ear is hidden behind it. Measure the free space between the edge of the stream view and the hair before you place the hand. It is tight: on the sixth character 485 model pixels for a hand 405 wide.
+- **Two layers, two parts.** The sleeve with its cuff, and the hand under the cuff's rim. Each is a swinging part of type `rigid` with gain 0, so nothing moves it but the gesture: the sleeve turns a little about the elbow, the hand turns about the wrist inside the cuff, with the sleeve as its `parent`. The wrist end under the cuff can be made up by script. Put the layers above the torso layer when the sleeve crosses in front of the shoulder.
+- **Hidden after every export.** The build has no option for a hidden layer. Set `"hidden": true` on the new layers in `model.json` by a small script after each `PY model`, and write that step into the state file. Without it the raised arm shows on top of the hanging one in the engine's plain viewer.
+- **Test without the add-on first.** Make a throw-away copy of the model in which the raised layers are shown and the hanging arm is hidden, and hold the parts at fixed angles with the viewer's `physPhi` option. Find the range of angles where the joins stay whole and the hand stays in the view, and write the gesture in `character.toml` inside that range.
+- **Then prove it in motion** through `hub avatar serve`: the lab recorder fires a gesture from a timeline frame (`python -m avatar.lab.reel out.json --gestures wave`).
+
 ## Tune by number before you redraw
 
 How far the head turns, nods and tilts is a number in the model (`tune` in `model.json`: `yawMax`, `upMax`, `downMax`, `rollMax`). The page takes the same names in its address (`&downMax=14`), so a value can be tried on the live model with no export. The character template ships with `downMax` 28; at that angle a head with a high collar squashes and sinks into it. 14 fixed it on the sixth build, with nothing else changed. Change the number in `model.json` and in the character's `char.json`, so the next export keeps it.

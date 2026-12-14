@@ -9,11 +9,11 @@ import sys
 import threading
 import time
 from pathlib import Path
-from urllib.parse import quote, unquote
+from urllib.parse import parse_qs, quote, unquote, urlsplit
 
 from hub import paths
 
-from . import characters
+from . import characters, gestures
 
 STOP_NAME = "avatar.stop"
 _TYPES = {".js": "text/javascript", ".mjs": "text/javascript", ".json": "application/json", ".wasm": "application/wasm",
@@ -57,6 +57,8 @@ def model_list(engine: Path) -> list[dict[str, str]]:
 
 
 def make_handler(engine: Path) -> type[http.server.SimpleHTTPRequestHandler]:
+    fired = gestures.Queue()
+
     class Handler(http.server.SimpleHTTPRequestHandler):
         extensions_map = {**http.server.SimpleHTTPRequestHandler.extensions_map, **_TYPES}
 
@@ -68,16 +70,74 @@ def make_handler(engine: Path) -> type[http.server.SimpleHTTPRequestHandler]:
             self.send_header("Cache-Control", "no-store")
             super().end_headers()
 
-        def do_GET(self) -> None:
-            if self.path.split("?", 1)[0] == "/models/index.json":
-                body = json.dumps({"models": model_list(engine)}, ensure_ascii=False).encode("utf-8")
-                self.send_response(200)
-                self.send_header("Content-Type", "application/json; charset=utf-8")
-                self.send_header("Content-Length", str(len(body)))
-                self.end_headers()
-                self.wfile.write(body)
+        def _send(self, body: str | bytes, kind: str = "application/json", status: int = 200) -> None:
+            data = body if isinstance(body, bytes) else body.encode("utf-8")
+            self.send_response(status)
+            self.send_header("Content-Type", f"{kind}; charset=utf-8")
+            self.send_header("Content-Length", str(len(data)))
+            self.end_headers()
+            self.wfile.write(data)
+
+        def _file(self, path: Path, kind: str, change=None) -> None:
+            """A text file, changed on the way out if asked. A file that is missing or not text is a 404, not a crash."""
+            try:
+                text = path.read_text(encoding="utf-8")
+            except (OSError, ValueError):
+                self.send_error(404)
                 return
-            super().do_GET()
+            self._send(change(text) if change else text, kind)
+
+        def _json(self, value, status: int = 200) -> None:
+            self._send(json.dumps(value, ensure_ascii=False), status=status)
+
+        def _gesture(self, url) -> bool:
+            """The gesture addresses under /hub/. True when this request was one of them."""
+            asked = parse_qs(url.query)
+            first = lambda key: (asked.get(key) or [""])[0]  # noqa: E731
+            if url.path == "/hub/gesture":
+                # A plain GET fires too, for buttons that can only open an address. A web page on another site must
+                # not be able to: browsers mark such a request, programs and buttons do not send the mark at all.
+                if self.headers.get("Sec-Fetch-Site", "same-origin") not in ("same-origin", "none"):
+                    self._json({"error": "gestures are fired from this machine's own tools, not from another site"}, 403)
+                elif first("name") not in gestures.names_anywhere():
+                    self._json({"error": "no character has that gesture; `hub avatar gestures` lists them"}, 400)
+                else:
+                    self._json({"seq": fired.fire(first("name")), "name": first("name")})
+            elif url.path == "/hub/gestures/poll":
+                try:
+                    self._json(fired.after(int(first("after") or -1), first("epoch")))
+                except ValueError:
+                    self._json({"error": "after must be a number"}, 400)
+            elif url.path == "/hub/gestures.json":
+                name = first("model")
+                try:
+                    self._json(gestures.known(name if name in characters.names() else None))
+                except ValueError as error:
+                    print(f"gestures of {name}: {error}", file=sys.stderr, flush=True)
+                    self._json(gestures.known())
+            elif url.path == "/hub/gestures.js":
+                self._file(gestures.ADDON, "text/javascript")
+            else:
+                return False
+            return True
+
+        def do_POST(self) -> None:
+            if not self._gesture(urlsplit(self.path)):
+                self.send_error(404)
+
+        def do_GET(self) -> None:
+            url = urlsplit(self.path)
+            if url.path == "/models/index.json":
+                self._json({"models": model_list(engine)})
+            elif self._gesture(url):
+                pass
+            elif url.path in ("/", "/index.html"):
+                self._file(engine / "index.html", "text/html", gestures.with_addon)
+            elif gestures.engine_file(url.path) in gestures.patched_files():
+                file = gestures.engine_file(url.path)
+                self._file(engine / file, "text/javascript", lambda text: gestures.patch(file, text)[0])
+            else:
+                super().do_GET()
 
         def translate_path(self, path: str) -> str:
             clean = posixpath.normpath(unquote(path.split("?", 1)[0].split("#", 1)[0]))

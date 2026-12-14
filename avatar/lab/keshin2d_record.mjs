@@ -18,6 +18,8 @@
 //   - So the engine's own trackCamera turns that into its targets, with its own clamps, smoothing, gaze
 //     springs, body follow and hair physics. Expressions are the engine's named presets (the buttons a
 //     streamer presses); the timeline label picks one through the page's own expression buttons.
+//   - A timeline frame may carry "gesture": "<name>". The recorder then fires that gesture through the page
+//     server's add-on as the frame starts (avatar/gestures.py); it plays on the same virtual clock.
 //   - requestAnimationFrame and performance.now are replaced by a virtual clock: each video frame is
 //     two 1/60 s engine steps, then a screenshot.
 //
@@ -196,8 +198,15 @@ try {
   const calls = await evaluate('window.__faceCalls');
   if (settled[3] !== 'camera' || !calls) throw new Error('the engine is not reading the stand-in camera: ' + JSON.stringify({ settled, calls }));
   console.log(`serving ${url}\ncamera mode on, ${calls} face results read while settling`);
+  // A frame with "gesture": "<name>" fires that gesture as the frame starts. The gestures belong to the page
+  // server (`hub avatar serve`), so this needs --base-url; the engine's own server knows none.
+  if (frames.some((frame) => frame.gesture)) {
+    for (let i = 0; i < 100 && !(await evaluate('!!window.__hubGesture && Object.keys(window.__hubGesture.defs).length > 0')); i++) await sleep(100);
+    if (!(await evaluate('!!window.__hubGesture && Object.keys(window.__hubGesture.defs).length > 0'))) throw new Error('the timeline fires gestures, but the page has no gesture add-on: record through `hub avatar serve` with --base-url');
+  }
   const driven = []; const startedAt = Date.now();
   for (let index = 0; index < frames.length; index++) {
+    if (frames[index].gesture && !(await evaluate(`window.__hubGesture.fire(${JSON.stringify(frames[index].gesture)})`))) throw new Error('the character has no gesture ' + frames[index].gesture);
     driven.push(await drive(frames[index], STEPS_PER_FRAME));
     if (!keep || keep.has(index)) {
       const shot = await cdp('Page.captureScreenshot', { format: 'jpeg', quality: 95 });
