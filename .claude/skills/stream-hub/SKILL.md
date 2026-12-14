@@ -148,6 +148,7 @@ uv run hub avatar stop
 - In OBS: browser source with the address from `hub avatar url`. For the webcam and microphone inside that source, OBS must be started with `--use-fake-ui-for-media-stream`. That is untested. The fallback is `--background green` in a normal browser window, captured and keyed.
 - Building a character from a picture is a long agent job that spends generated pictures on a paid plan (36 to 40 so far). Follow `avatar/BUILD.md`. Ask the streamer before you start one. Settle the design with him first, then run one build, not several at once.
 - How far the head turns, nods and tilts is a number (`tune` in `model.json`, or `&downMax=14` in the page address to try one). Try the number before you redraw anything.
+- The engine tracks the face only: head, eyes, brows, mouth. The body follows the head, and arms hang and swing. Arms and hands cannot be posed or tracked. A character shown whole needs the full-body steps in `avatar/BUILD.md`, or its hands and feet stand still while the shoulders move.
 - To see a character move without a camera: `avatar/lab/keshin2d_record.mjs` (see `avatar/README.md`).
 
 ### After a stream: clips

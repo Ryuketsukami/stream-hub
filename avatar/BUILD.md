@@ -91,7 +91,7 @@ The engine's manual has three stops for a person. In an unattended build the age
 - **Measure, never copy numbers.** Every box, centre and percentage belongs to one set of base pictures. A second build of the same character needs all of them measured again.
 - **Keep a state file and append after every step**: the command, the result, the count of pictures, the decision and its reason, the exact next command. The second agent starts with nothing else. A build that was cut off resumed from that file with no loss.
 - **Colours are matched to `00_base`,** not to the source. Every redraw drifts.
-- **A simple clean model beats an ambitious broken one.** Hands that only move with the body are fine. Tearing is not.
+- **A simple clean model beats an ambitious broken one.** Tearing is never fine. But "simple" has a floor: in a whole-body model the body must move as one (see below).
 
 ## What a character's looks change
 
@@ -110,7 +110,25 @@ Settings that had to move from their defaults, by the trait that caused it:
 | Black iris | The eye tools take the iris for the lash | `iris_circle` with measured values; `eye_open_simple` where the default method fails |
 | Arms spread in the source | Head too small on the canvas | Base pictures with the arms lowered; say so in the prompt |
 | Full body | A visible step where the body picture ends | Legs as an extra picture from `00f_full`, joined with a `layer_cut_curve` fade |
+| Full body shown whole | Hands, hips and feet stand still while the shoulders move | `bodyY.noFade`, `legIK`, arms as their own layers (see "A whole-body model must move as one body") |
 | Eyes shaded by hair or a hat brim | The shadow is baked into the face and cannot move | Cast shadows are removed in `01`. A shadow that belongs to the character (dark circles) stays. The model looks brighter than the source. |
+
+## A whole-body model must move as one body
+
+A model that passes every check can still look glued to a wall in the whole-body view. The character template gives the torso a rise and sink with the nod (`bodyY`: 82 pixels up, 135 down), and the engine fades that motion out over 900 pixels below `bodyPivot` so the feet stay on the floor. If the arms are painted into the body picture and the legs have no joints, the hands, hips and feet stand still while the shoulders move, and the arms and waist stretch. The streamer saw it at once. The build checks did not.
+
+What fixed it on the sixth character, with no new picture:
+
+- **`"bodyY": {"noFade": true}` with `legIK`.** `noFade` carries the rise and sink through the whole figure. `legIK` takes it up in the legs: the hip follows the body, the ankle stays, the trousers shorten at the knee. Put the ankle at the top of the boot so the boot never deforms. Without `noFade` the hands stand still whatever the layers are.
+- **Arms as their own layers**, hung from the shoulder, split at the elbow (`joint_split`), as swinging parts with the presets `arm_upper` and `arm_fore`. They keep their length and follow the shoulder.
+- **Cut the arms out, do not redraw them, when nothing is hidden behind them.** The engine's manual redraws torso and arms because an arm usually covers part of the torso. In an A pose with the arms clear of the body, a script can cut the body picture along the drawn shoulder seam. That costs no picture and adds no drift. Give each arm a strip of sleeve cloth under the torso so no gap opens when it swings out.
+- **The legs picture can be split as it is**: left and right at the gap between the legs (`clip_x`), then at the knee.
+
+The manual's chapter is `## 全身` in `partsgen/WORKFLOW.md`, sections C to G, and the sample `usagi` uses all of it. Do it in the first build of any character that will be shown whole.
+
+Check it the way the streamer looks at it: record the whole-body view through the nod, fully up and fully down, and watch the hands, the belt and the boots. In a still picture at rest the defect does not exist.
+
+The engine tracks the face only. Arms hang and swing. They cannot be posed, and there is no hand tracking. Say so before the streamer expects a wave.
 
 ## Tune by number before you redraw
 
