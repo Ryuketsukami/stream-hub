@@ -6,7 +6,7 @@ Only the channel owner can create these. An agent cannot.
 
 ## 1. To go live: stream keys
 
-Needed for the first real stream. Each platform shows the key on its own settings page.
+Needed for the first real stream. Each platform shows the key on its own settings page. Once the developer apps of section 2 exist, the keys can be read through them instead (Twitch scope `channel:read:stream_key`, Kick `streamkey:read`, YouTube `liveStreams` with the stream's ingestion info), so copying them by hand is only needed to go live before the apps exist.
 
 | Platform | What to copy | Where it is | Name in `secrets.env` |
 |---|---|---|---|
