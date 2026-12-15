@@ -47,6 +47,11 @@ background = "transparent"
 # Empty: the engine copy that `hub avatar install` fetches into data/cache/keshin2d.
 engine_dir = ""
 
+# Keys that play gestures while `hub avatar serve` runs (Windows, global hotkeys). None by default. In data/config.toml:
+#   [avatar.keys]
+#   "ctrl+alt+w" = "wave"
+#   "ctrl+numpad1" = "nod"
+
 [clips]
 shorts_per_stream = 5
 long_per_stream = 1

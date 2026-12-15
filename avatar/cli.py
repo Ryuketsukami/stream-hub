@@ -8,7 +8,7 @@ from pathlib import Path
 
 from hub import config
 
-from . import characters, engine, gestures, rig, server
+from . import characters, engine, gestures, keys, rig, server
 
 
 def _settings_and_engine() -> tuple[dict, Path]:
@@ -106,6 +106,23 @@ def _gestures(args: argparse.Namespace) -> int:
     return 0
 
 
+def _keys(_: argparse.Namespace) -> int:
+    try:
+        bound = keys.bindings(config.load_settings())
+    except ValueError as error:
+        print(str(error), file=sys.stderr)
+        return 1
+    if not bound:
+        print('no keys are bound; add them under [avatar.keys] in data/config.toml, for example "ctrl+alt+w" = "wave"')
+        return 0
+    playable = gestures.names_anywhere()
+    for text, _, _, gesture in bound:
+        print(f"{text}  {gesture}" + ("" if gesture in playable else "  (no character has this gesture)"))
+    if sys.platform != "win32":
+        print("global hotkeys need Windows; on this system the keys are not taken")
+    return 0
+
+
 def _gesture(args: argparse.Namespace) -> int:
     settings = config.load_settings()
     host, port = str(settings["avatar"]["host"]), int(settings["avatar"]["port"])
@@ -146,6 +163,11 @@ def _serve(_: argparse.Namespace) -> int:
         print(f"the avatar engine is not in {folder}; run `hub avatar install`", file=sys.stderr)
         return 1
     host, port = str(settings["avatar"]["host"]), int(settings["avatar"]["port"])
+    try:
+        bound = keys.bindings(settings)
+    except ValueError as error:
+        print(f"the key bindings in the settings are wrong: {error}", file=sys.stderr)
+        return 1
 
     def ready() -> None:
         print(f"avatar page server listens on http://{host}:{port}/ (stop: Ctrl+C or `hub avatar stop`)", flush=True)
@@ -154,9 +176,19 @@ def _serve(_: argparse.Namespace) -> int:
                 print(f"{name}: {characters.page_url(settings, name)}", flush=True)
             except ValueError as error:
                 print(f"{name}: {error}", flush=True)
+        if bound and sys.platform != "win32":
+            print("keys: global hotkeys need Windows; here a gesture is played by `hub avatar gesture <name>`", flush=True)
+
+    def taken(got: list[str], refused: list[str]) -> None:
+        print(f"keys: {', '.join(got) or 'none'}", flush=True)
+        if refused and not keys.has_desktop():
+            print("no keys were taken: this process is not in a desktop session (started over SSH, or by a task that runs in the background?). "
+                  "Start `hub avatar serve` in the session you sit in.", file=sys.stderr, flush=True)  # fmt: skip
+        elif refused:
+            print(f"keys another program already holds, not taken: {', '.join(refused)}", file=sys.stderr, flush=True)
 
     try:
-        server.serve(folder, host, port, ready)
+        server.serve(folder, host, port, ready, bound, taken)
     except OSError as error:
         print(f"could not listen on {host}:{port} ({error}); is the avatar server already running?", file=sys.stderr)
         return 1
@@ -205,6 +237,7 @@ def register(commands: argparse._SubParsersAction) -> None:
     listed = avatar.add_parser("gestures", help="list the gestures the character can play")
     listed.add_argument("--character")
     listed.set_defaults(run=_gestures)
+    avatar.add_parser("keys", help="list the keys that play gestures while the server runs").set_defaults(run=_keys)
     gesture = avatar.add_parser("gesture", help="play a gesture on every open avatar page")
     gesture.add_argument("name")
     gesture.add_argument("--character")

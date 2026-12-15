@@ -7,3 +7,8 @@
 [avatar]
 # character = "mira"   # a folder under characters/; not needed while there is only one
 # view = "bust"        # a view named in characters/<name>/character.toml
+
+# Keys that play gestures while `hub avatar serve` runs (Windows). `hub avatar gestures` lists the gestures.
+# [avatar.keys]
+# "ctrl+alt+w" = "wave"
+# "ctrl+numpad1" = "nod"

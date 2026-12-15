@@ -13,7 +13,7 @@ from urllib.parse import parse_qs, quote, unquote, urlsplit
 
 from hub import paths
 
-from . import characters, gestures
+from . import characters, gestures, keys
 
 STOP_NAME = "avatar.stop"
 _TYPES = {".js": "text/javascript", ".mjs": "text/javascript", ".json": "application/json", ".wasm": "application/wasm",
@@ -56,8 +56,8 @@ def model_list(engine: Path) -> list[dict[str, str]]:
     return listed
 
 
-def make_handler(engine: Path) -> type[http.server.SimpleHTTPRequestHandler]:
-    fired = gestures.Queue()
+def make_handler(engine: Path, fired: gestures.Queue | None = None) -> type[http.server.SimpleHTTPRequestHandler]:
+    fired = fired or gestures.Queue()
 
     class Handler(http.server.SimpleHTTPRequestHandler):
         extensions_map = {**http.server.SimpleHTTPRequestHandler.extensions_map, **_TYPES}
@@ -160,11 +160,16 @@ def make_handler(engine: Path) -> type[http.server.SimpleHTTPRequestHandler]:
     return Handler
 
 
-def serve(engine: Path, host: str, port: int, ready=None) -> None:
-    """Serve until Ctrl+C or until the stop file appears. Raises OSError when the port is taken."""
+def serve(engine: Path, host: str, port: int, ready=None, bound: list[keys.Binding] | None = None, taken=None) -> None:
+    """Serve until Ctrl+C or until the stop file appears. Raises OSError when the port is taken.
+
+    `bound` are key bindings (`keys.bindings`): on Windows each key plays its gesture for as long as the server runs.
+    """
     marker = stop_file()
     marker.unlink(missing_ok=True)
-    server = _Server((host, port), make_handler(engine))
+    fired = gestures.Queue()
+    server = _Server((host, port), make_handler(engine, fired))
+    listening = keys.start(bound or [], fired.fire, taken)
 
     def watch() -> None:
         while not marker.exists():
@@ -180,4 +185,6 @@ def serve(engine: Path, host: str, port: int, ready=None) -> None:
     except KeyboardInterrupt:
         pass
     finally:
+        if listening:
+            listening.set()
         server.server_close()

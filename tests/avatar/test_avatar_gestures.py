@@ -106,6 +106,8 @@ def test_built_in_gestures_are_valid_and_a_character_adds_its_own(built_model):
         ('[gestures.wave]\nseconds = 2\nmoves = [{move = "swing", degrees = 3}]\n', "needs `part`"),
         ('[gestures."a b"]\nseconds = 2\nmoves = [{move = "nod"}]\n', "gesture name"),
         ('[gestures.wave]\nseconds = 2\nmoves = [{move = "nod", degrees = "deep"}]\n', "`degrees` of move `nod`.*must be a number"),
+        ('[gestures.wave]\nseconds = 2\nmoves = [{move = "face"}]\n', "needs `expression`"),
+        ('[gestures.wave]\nseconds = 2\nmoves = [{move = "face", expression = 3}]\n', "needs `expression`"),
         ('[gestures.wave]\nseconds = 2\nmoves = [{move = "bounce", pixels = 5, start = true}]\n', "`start` of move `bounce`.*must be a number"),
     ],
 )
@@ -208,6 +210,44 @@ def test_the_addon_polls_the_server_and_plays_what_was_fired():
     assert polls == ["/hub/gestures/poll?after=-1&epoch=", "/hub/gestures/poll?after=4&epoch=aa", "/hub/gestures/poll?after=5&epoch=aa", "/hub/gestures/poll?after=2&epoch=bb"]
     assert out["played"] == ["", "nod", "wave+nod", ""], "fired gestures play, an unknown name is skipped"
     assert out["asked"].count("/hub/gestures.json?model=mira") == 2, "an unknown name makes the page read the definitions once more"
+
+
+@pytest.mark.skipif(shutil.which("node") is None, reason="needs Node to run the page add-on")
+def test_a_face_is_set_for_its_span_and_the_earlier_one_comes_back():
+    """A stand-in page: expression buttons that record their clicks, and the engine's state hook."""
+    out = run_addon(
+        "(async () => { G.defs = { grin: { seconds: 2, moves: [{ move: 'face', expression: 'smirk', start: 0.5, end: 1.5 }] },\n"
+        "    cry: { seconds: 1, moves: [{ move: 'face', expression: 'sad' }] }, odd: { seconds: 1, moves: [{ move: 'face', expression: 'missing' }] } };\n"
+        "  const body = { act: 0 }; const at = async (ms) => { G.frame(F(), body, ms); await null; await null; return current; };\n"
+        "  const seen = []; G.fire('grin');\n"
+        "  for (const ms of [0, 400, 600, 1400, 1600, 2100]) seen.push(await at(ms));\n"
+        "  G.fire('grin'); await at(3000); seen.push(await at(3600)); G.fire('cry'); seen.push(await at(3700)); seen.push(await at(4600)); seen.push(await at(5100));\n"
+        "  G.fire('odd'); seen.push(await at(6000)); seen.push(await at(7100));\n"
+        "  console.log(JSON.stringify({ seen, clicks })); })();",
+        before=(
+            "let current = 'neutral'; const clicks = [];\n"
+            "const button = (name) => ({ dataset: { name }, click: () => { clicks.push(name); current = name; } });\n"
+            "globalThis.document = { querySelectorAll: () => ['neutral', 'smirk', 'sad'].map(button) }; globalThis.__state = () => ({ expr: current });\n"
+        ),
+    )
+    assert out["seen"][:6] == ["neutral", "neutral", "smirk", "smirk", "neutral", "neutral"], "the face is on only inside its move's span"
+    assert out["seen"][6:10] == ["smirk", "sad", "sad", "neutral"], "a gesture fired later takes the face over, and the face from before the first one comes back"
+    assert out["seen"][10:] == ["neutral", "neutral"] and "missing" not in out["clicks"], "an expression the character does not have changes nothing"
+    assert out["clicks"] == ["smirk", "neutral", "smirk", "sad", "neutral"]
+
+
+@pytest.mark.skipif(shutil.which("node") is None, reason="needs Node to run the page add-on")
+def test_still_holds_the_head_at_one_pose_whatever_the_camera_says():
+    out = run_addon(
+        "G.defs = { hold: { seconds: 2, moves: [{ move: 'still', yaw: 0, pitch: -10, roll: 0 }] } }; const body = { act: 0 }; const rows = [];\n"
+        "G.fire('hold');\n"
+        "for (const ms of [0, 100, 1000, 1900, 2100]) { const f = { yaw: 20, pitch: 5, roll: -8, bodyX: 0.4 }; G.frame(f, body, ms); rows.push([f.yaw, f.pitch, f.roll, f.bodyX].map((v) => +v.toFixed(2))); }\n"
+        "console.log(JSON.stringify({ rows }));"
+    )
+    rows = out["rows"]
+    assert rows[0] == [20, 5, -8, 0.4] and rows[4] == [20, 5, -8, 0.4], "outside the move the camera's pose is untouched"
+    assert rows[2] == [0, -10, 0, 0], "in the middle the head is at the fixed pose, not where the camera points"
+    assert 0 < rows[1][0] < 20 and 0 < rows[3][0] < 20, "it eases in and out"
 
 
 def test_the_server_hands_out_the_addon_the_definitions_and_the_fired_gestures(data_folder, hooked_engine, built_model):

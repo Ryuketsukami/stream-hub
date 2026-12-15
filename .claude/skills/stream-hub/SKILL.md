@@ -17,7 +17,7 @@ Checked on 2026-12-13. "Proven" means it ran for real, on Linux and on Windows.
 | `live` | The relay: one stream in, one copy out per platform, each watched and restarted alone. Stop command. | OBS scenes from files, starting and stopping OBS, title and category on each platform, saving chat. Never sent to a real platform yet. |
 | `alerts` | Donation record, rules and tiers, queue, overlay with four effects, speech with the Windows voice, dev panel | Connections to Twitch, YouTube and Kick. Everything so far is fired by hand. Never shown inside OBS yet. |
 | `clips` | Transcript with word times, moment signals, brief for the agent editor, cut list, approval, renders (`stack`, `pad`, `full`) with captions | Recording avatar and screen separately in OBS. Only tested on a 28-second recording. |
-| `avatar` | Fetching the engine at a fixed commit, characters in the data folder, the page server for OBS with a stop command, a frame-exact recorder for checking a character, `save` and `restore` to keep a rig with its build files in its own repository, gestures fired by a command (six built in, a character's own as pose swaps) | The build recipe as commands (it is a written recipe for an agent, `avatar/BUILD.md`). Webcam and microphone inside an OBS browser source are untested. |
+| `avatar` | Fetching the engine at a fixed commit, characters in the data folder, the page server for OBS with a stop command, a frame-exact recorder for checking a character, `save` and `restore` to keep a rig with its build files in its own repository, gestures fired by a command or a global hotkey (six built in, a character's own as pose swaps and faces) | The build recipe as commands (it is a written recipe for an agent, `avatar/BUILD.md`). Webcam and microphone inside an OBS browser source are untested. |
 | `publish` | Nothing | Everything |
 
 If a command you want is not in this file or in a project README, it does not exist. Say so. Do not invent it.
@@ -142,6 +142,7 @@ uv run hub avatar serve                      # page server on 127.0.0.1:8782, ru
 uv run hub avatar url --view bust            # the address for an OBS browser source
 uv run hub avatar gestures                   # what the character can play: nod, shake, tilt, bounce, sway, laugh, and its own
 uv run hub avatar gesture nod                # play it on every open avatar page (the server must be running)
+uv run hub avatar keys                       # the keys that play gestures: [avatar.keys] in data/config.toml, Windows only
 uv run hub avatar stop
 ```
 
@@ -150,7 +151,7 @@ uv run hub avatar stop
 - In OBS: browser source with the address from `hub avatar url`. For the webcam and microphone inside that source, OBS must be started with `--use-fake-ui-for-media-stream`. That is untested. The fallback is `--background green` in a normal browser window, captured and keyed.
 - Building a character from a picture is a long agent job that spends generated pictures on a paid plan (36 to 40 so far). Follow `avatar/BUILD.md`. Ask the streamer before you start one. Settle the design with him first, then run one build, not several at once.
 - How far the head turns, nods and tilts is a number (`tune` in `model.json`, or `&downMax=14` in the page address to try one). Try the number before you redraw anything.
-- The engine tracks the face only: head, eyes, brows, mouth. The body follows the head, and arms hang and swing. Arms and hands cannot be tracked. A gesture is a short scripted move fired by `hub avatar gesture <name>` (or the address `/hub/gesture?name=<name>` on the page server), because OBS passes no key presses to the page. An arm gesture is a pose swap: a second arm drawing in the model as hidden layers, described under `[gestures.<name>]` in the character's `character.toml` (`avatar/README.md`, "Gestures"). The page server patches four lines of the engine as it serves them; never edit the engine's folder for this. A character shown whole needs the full-body steps in `avatar/BUILD.md`, or its hands and feet stand still while the shoulders move.
+- The engine tracks the face only: head, eyes, brows, mouth. The body follows the head, and arms hang and swing. Arms and hands cannot be tracked. A gesture is a short scripted move fired by `hub avatar gesture <name>` (or the address `/hub/gesture?name=<name>` on the page server), because OBS passes no key presses to the page. On Windows `hub avatar serve` also takes the keys under `[avatar.keys]` as global hotkeys; they only work when the server runs in the streamer's own desktop session, so an agent over SSH cannot test a real key press. An arm gesture is a pose swap: a second arm drawing in the model as hidden layers, described under `[gestures.<name>]` in the character's `character.toml` (`avatar/README.md`, "Gestures"). The page server patches four lines of the engine as it serves them; never edit the engine's folder for this. A character shown whole needs the full-body steps in `avatar/BUILD.md`, or its hands and feet stand still while the shoulders move.
 - To see a character move without a camera: `avatar/lab/keshin2d_record.mjs` (see `avatar/README.md`).
 
 ### After a stream: clips

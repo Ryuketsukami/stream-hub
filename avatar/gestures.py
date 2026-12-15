@@ -34,12 +34,14 @@ MOVES = {
     "shake": {"degrees", "times"},
     "tilt": {"degrees", "times"},
     "look": {"yaw", "pitch"},
+    "still": {"yaw", "pitch", "roll"},
     "lean": {"amount", "times"},
     "bounce": {"pixels", "times"},
     "shrug": {"pixels", "times"},
     "show": {"layers"},
     "hide": {"layers"},
     "swing": {"part", "degrees", "times", "offset"},
+    "face": {"expression"},
 }
 TIMING = {"start", "end"}
 
@@ -147,8 +149,10 @@ def _checked(name: str, gesture: Any, where: str) -> dict[str, Any]:
             raise ValueError(f"{where}: move `{kind}` of gesture {name!r} needs `layers`, a list of layer names")
         if kind == "swing" and not isinstance(move.get("part"), str):
             raise ValueError(f"{where}: move `swing` of gesture {name!r} needs `part`, the id of a swinging part of the model")
+        if kind == "face" and not (isinstance(move.get("expression"), str) and move["expression"]):
+            raise ValueError(f"{where}: move `face` of gesture {name!r} needs `expression`, the engine's name of an expression")
         for key, value in move.items():
-            if key not in ("move", "layers", "part") and (isinstance(value, bool) or not isinstance(value, (int, float))):
+            if key not in ("move", "layers", "part", "expression") and (isinstance(value, bool) or not isinstance(value, (int, float))):
                 raise ValueError(f"{where}: `{key}` of move `{kind}` of gesture {name!r} must be a number, got {value!r}")
     return {"about": str(gesture.get("about", "")), "seconds": float(seconds), "moves": gesture["moves"]}
 

@@ -22,6 +22,7 @@ uv run hub avatar url [--character n] [--view v] [--mode camera|mouse|demo] [--b
 uv run hub avatar serve                        # serve the page until Ctrl+C or `hub avatar stop`
 uv run hub avatar gestures [--character n]     # list the gestures the character can play
 uv run hub avatar gesture <name>               # play one on every open avatar page
+uv run hub avatar keys                         # list the keys that play gestures while the server runs
 uv run hub avatar stop
 ```
 
@@ -75,7 +76,24 @@ uv run hub avatar gestures        # nod, shake, tilt, bounce, sway, laugh, and t
 uv run hub avatar gesture nod
 ```
 
-`gesture` sends the name to the running page server, and every open avatar page plays it within a fifth of a second. An OBS browser source gets no key presses, so the key belongs outside the page: bind the command to a hotkey or a button. A button that can only open an address can use `http://127.0.0.1:8782/hub/gesture?name=nod`. The server refuses that address when a web page on another site asks for it.
+`gesture` sends the name to the running page server, and every open avatar page plays it within a fifth of a second. A button that can only open an address can use `http://127.0.0.1:8782/hub/gesture?name=nod`. The server refuses that address when a web page on another site asks for it.
+
+### Keys
+
+An OBS browser source gets no key presses, so the keys cannot live in the avatar page. On Windows the page server takes them as global hotkeys: they work while OBS, a game or an editor has the focus. Name them in `data/config.toml`:
+
+```toml
+[avatar.keys]
+"ctrl+alt+w" = "wave"
+"ctrl+numpad1" = "nod"
+"ctrl+numpad2" = "laugh"
+```
+
+A key is zero or more of `ctrl`, `alt`, `shift`, `win`, then a letter, a digit, `f1` to `f24`, `numpad0` to `numpad9`, or `numpadadd`, `numpadsubtract`, `numpadmultiply`, `numpaddivide`, `numpaddecimal`. `hub avatar serve` prints the keys it took and names any that another program already holds. `hub avatar keys` lists the bindings without starting anything. A wrong key name stops the server from starting.
+
+Two things to know. A key with no modifier, such as a bare `numpad1`, works, but Windows then keeps that key from every other program for as long as the server runs: it plays the gesture and types nothing. And hotkeys belong to the desktop session of the process that takes them, so start the server in the session you sit in. A server started by a scheduled task in another session, or over SSH, takes the keys and never hears them.
+
+### What a gesture is made of
 
 Six gestures come built in and need nothing from the model: `nod`, `shake`, `tilt`, `bounce`, `sway`, `laugh`. A character adds its own in `character.toml`. A gesture is a length in seconds and a list of moves that run together. `start` and `end` (seconds) limit a move to a part of the gesture.
 
@@ -85,12 +103,14 @@ Six gestures come built in and need nothing from the model: `nod`, `shake`, `til
 | `shake` | `degrees`, `times` | The head turns left and right. |
 | `tilt` | `degrees`, `times` | The head tilts and returns. With `times` it tilts to one side, then the other. |
 | `look` | `yaw`, `pitch` | The head turns to a direction, holds, and returns. |
+| `still` | `yaw`, `pitch`, `roll` | The head goes to that one pose and stays there for the move's span, whatever the camera sees. For a pose that must sit on the head, such as a hand on the face. |
 | `lean` | `amount`, `times` | The body leans to one side, then the other. |
 | `bounce` | `pixels`, `times` | The whole body sinks and comes back. In a whole-body model the knees bend. |
 | `shrug` | `pixels`, `times` | The shoulders lift. |
 | `show` | `layers` | Layers of the model that are hidden otherwise are drawn, with a short cross-fade. |
 | `hide` | `layers` | Layers are not drawn, with the same cross-fade. |
 | `swing` | `part`, `degrees`, `times`, `offset` | A swinging part of the model (its `id` in `model.json`) turns back and forth around `offset`. |
+| `face` | `expression` | The engine's expression of that name is on for the move's span, then the earlier one comes back. The name is the engine's own, as the expression buttons show it. |
 
 `show`, `hide` and `swing` make an arm gesture as a pose swap: a second drawing of an arm, raised, is in the model as layers with `"hidden": true`. The gesture shows it, hides the hanging arm, and turns the hand at the wrist:
 

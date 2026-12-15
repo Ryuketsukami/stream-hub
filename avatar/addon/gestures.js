@@ -5,6 +5,7 @@
 //   layer[name]            while set, the alpha of that layer, instead of the engine's own (a hidden layer shown)
 //   fade[name]             while set, a factor on the engine's own alpha of that layer (a layer faded out)
 //   angle[id]              while set, the angle in radians of that swinging part
+// A face is set through the page's own expression buttons, the ones a streamer would click.
 // A gesture is data: {seconds, moves: [{move, ...}]}. The definitions come from /hub/gestures.json and the fired
 // names from /hub/gestures/poll, both answered by the page server.
 (() => {
@@ -16,6 +17,19 @@
   const hold = (u) => smooth(u / 0.22) * smooth((1 - u) / 0.28);   // rises, stays, falls back to 0
   const edge = (u) => smooth(u / 0.12) * smooth((1 - u) / 0.12);   // for swings: only the ends are softened
   let actLeft = 0, actAdded = 0;
+  // The face of a gesture: the engine's expression is switched for the span of a `face` move and put back after.
+  // `faceOn` is the expression a gesture has set, `faceBefore` the one that was on before the first gesture set one.
+  let faceOn = null, faceBefore = null;
+  const exprButton = (name) => (typeof document === 'undefined' ? null : [...document.querySelectorAll('#exprs button')].find((b) => b.dataset.name === name));
+  function setFace(wanted) {
+    if (wanted === faceOn) return;
+    if (wanted !== null && !exprButton(wanted)) return;   // the character has no such expression: leave the face alone
+    if (faceOn === null) faceBefore = window.__state ? window.__state().expr : null;
+    const name = wanted === null ? faceBefore : wanted, button = name === null ? null : exprButton(name);
+    faceOn = wanted;
+    // The click runs after the engine's frame has finished, not in the middle of it.
+    if (button) Promise.resolve().then(() => button.click());
+  }
 
   function fire(name) {
     const gesture = G.defs[name];
@@ -29,7 +43,7 @@
     const now = time / 1000;
     G.frames++;
     G.by = 0; G.layer = {}; G.fade = {}; G.angle = {};
-    let act = 0;
+    let act = 0, face = null;
     for (const a of G.active) {
       if (a.t0 === null) a.t0 = now;
       const t = now - a.t0, total = a.gesture.seconds;
@@ -43,7 +57,10 @@
         else if (m.move === 'shake') F.yaw += (m.degrees || 12) * Math.sin(TAU * n * u) * edge(u);
         else if (m.move === 'tilt') F.roll += (m.degrees || 12) * (m.times ? Math.sin(TAU * n * u) * edge(u) : hold(u));   // with `times`: to one side, then the other
         else if (m.move === 'look') { F.yaw += (m.yaw || 0) * hold(u); F.pitch += (m.pitch || 0) * hold(u); }
-        else if (m.move === 'lean') F.bodyX += (m.amount || 0.6) * Math.sin(TAU * n * u) * edge(u);
+        else if (m.move === 'still') {   // the head goes to one fixed pose and stays there, whatever the camera sees
+          const w = smooth((t - s0) / 0.25) * smooth((s1 - t) / 0.25);
+          F.yaw += ((m.yaw || 0) - F.yaw) * w; F.pitch += ((m.pitch || 0) - F.pitch) * w; F.roll += ((m.roll || 0) - F.roll) * w; F.bodyX -= F.bodyX * w;
+        } else if (m.move === 'lean') F.bodyX += (m.amount || 0.6) * Math.sin(TAU * n * u) * edge(u);
         else if (m.move === 'bounce') G.by += (m.pixels || 60) * (0.5 - 0.5 * Math.cos(TAU * n * u));
         else if (m.move === 'shrug') act += (m.pixels || 8) * Math.abs(Math.sin(Math.PI * n * u)) * edge(u);
         else if (m.move === 'show' || m.move === 'hide') {
@@ -53,10 +70,12 @@
             if (m.move === 'show') G.layer[name] = Math.max(G.layer[name] || 0, w);
             else G.fade[name] = (G.fade[name] === undefined ? 1 : G.fade[name]) * (1 - w);
           }
-        } else if (m.move === 'swing' && m.part) G.angle[m.part] = ((m.offset || 0) + (m.degrees || 10) * Math.sin(TAU * n * u) * edge(u)) * DEG;
+        } else if (m.move === 'face') face = m.expression;   // of two gestures with a face, the one fired later wins
+        else if (m.move === 'swing' && m.part) G.angle[m.part] = ((m.offset || 0) + (m.degrees || 10) * Math.sin(TAU * n * u) * edge(u)) * DEG;
       }
     }
     G.active = G.active.filter((a) => !a.done);
+    setFace(face);
     // body.act lifts the upper body. The engine writes it only in its demo mode, so take back what was added
     // last frame unless the engine has written a new value since.
     if (act || actAdded) {
