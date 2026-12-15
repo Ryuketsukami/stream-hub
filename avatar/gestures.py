@@ -35,6 +35,7 @@ MOVES = {
     "tilt": {"degrees", "times"},
     "look": {"yaw", "pitch"},
     "still": {"yaw", "pitch", "roll"},
+    "brows": {"amount"},
     "lean": {"amount", "times"},
     "bounce": {"pixels", "times"},
     "shrug": {"pixels", "times"},

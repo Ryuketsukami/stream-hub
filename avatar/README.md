@@ -104,6 +104,7 @@ Six gestures come built in and need nothing from the model: `nod`, `shake`, `til
 | `tilt` | `degrees`, `times` | The head tilts and returns. With `times` it tilts to one side, then the other. |
 | `look` | `yaw`, `pitch` | The head turns to a direction, holds, and returns. |
 | `still` | `yaw`, `pitch`, `roll` | The head goes to that one pose and stays there for the move's span, whatever the camera sees. For a pose that must sit on the head, such as a hand on the face. |
+| `brows` | `amount` | How much the brows show through the hair, 0 to 1, eased in and out. The engine draws the brows a second time above every layer, so a hand in front of the face needs `amount = 0`. |
 | `lean` | `amount`, `times` | The body leans to one side, then the other. |
 | `bounce` | `pixels`, `times` | The whole body sinks and comes back. In a whole-body model the knees bend. |
 | `shrug` | `pixels`, `times` | The shoulders lift. |

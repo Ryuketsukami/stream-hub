@@ -60,6 +60,9 @@
         else if (m.move === 'still') {   // the head goes to one fixed pose and stays there, whatever the camera sees
           const w = smooth((t - s0) / 0.25) * smooth((s1 - t) / 0.25);
           F.yaw += ((m.yaw || 0) - F.yaw) * w; F.pitch += ((m.pitch || 0) - F.pitch) * w; F.roll += ((m.roll || 0) - F.roll) * w; F.bodyX -= F.bodyX * w;
+        } else if (m.move === 'brows') {   // how much the brows show through the hair: 0 hides them (the engine draws them over everything)
+          const w = smooth((t - s0) / 0.25) * smooth((s1 - t) / 0.25);
+          F.browShow += ((m.amount || 0) - F.browShow) * w;
         } else if (m.move === 'lean') F.bodyX += (m.amount || 0.6) * Math.sin(TAU * n * u) * edge(u);
         else if (m.move === 'bounce') G.by += (m.pixels || 60) * (0.5 - 0.5 * Math.cos(TAU * n * u));
         else if (m.move === 'shrug') act += (m.pixels || 8) * Math.abs(Math.sin(Math.PI * n * u)) * edge(u);

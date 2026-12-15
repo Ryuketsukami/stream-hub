@@ -250,6 +250,19 @@ def test_still_holds_the_head_at_one_pose_whatever_the_camera_says():
     assert 0 < rows[1][0] < 20 and 0 < rows[3][0] < 20, "it eases in and out"
 
 
+@pytest.mark.skipif(shutil.which("node") is None, reason="needs Node to run the page add-on")
+def test_brows_fade_to_the_amount_and_back():
+    out = run_addon(
+        "G.defs = { cover: { seconds: 2, moves: [{ move: 'brows', amount: 0 }] } }; const body = { act: 0 }; const rows = [];\n"
+        "G.fire('cover');\n"
+        "for (const ms of [0, 100, 1000, 1900, 2100]) { const f = { yaw: 0, pitch: 0, roll: 0, bodyX: 0, browShow: 0.55 }; G.frame(f, body, ms); rows.push(+f.browShow.toFixed(3)); }\n"
+        "console.log(JSON.stringify({ rows }));"
+    )
+    rows = out["rows"]
+    assert rows[0] == 0.55 and rows[4] == 0.55 and rows[2] == 0, f"brows at the model's own value outside, hidden in the middle: {rows}"
+    assert 0 < rows[1] < 0.55 and 0 < rows[3] < 0.55, "eased in and out"
+
+
 def test_the_server_hands_out_the_addon_the_definitions_and_the_fired_gestures(data_folder, hooked_engine, built_model):
     import threading
 
