@@ -118,7 +118,13 @@ def test_a_bad_gesture_definition_is_named(built_model, text, says):
         gestures.known("mira")
 
 
-def test_the_commands_list_and_refuse(built_model, capsys):
+def test_the_commands_list_and_refuse(data_folder, built_model, capsys):
+    import socket
+
+    with socket.socket() as probe:  # a port nothing listens on, even on a PC where the real avatar server runs
+        probe.bind(("127.0.0.1", 0))
+        free = probe.getsockname()[1]
+    (data_folder / "config.toml").write_text(f"[avatar]\nport = {free}\n", encoding="utf-8")
     assert cli.main(["avatar", "gestures"]) == 0
     assert "bounce" in capsys.readouterr().out
     assert cli.main(["avatar", "gesture", "moonwalk"]) == 1
