@@ -46,6 +46,8 @@ mode = "camera"
 background = "transparent"
 # Empty: the engine copy that `hub avatar install` fetches into data/cache/keshin2d.
 engine_dir = ""
+# The language of the engine's page: "en" shows its panel and messages in English, "ja" as the engine wrote them.
+language = "en"
 
 # Keys that play gestures while `hub avatar serve` runs (Windows, global hotkeys). None by default. In data/config.toml:
 #   [avatar.keys]

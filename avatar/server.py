@@ -11,9 +11,9 @@ import time
 from pathlib import Path
 from urllib.parse import parse_qs, quote, unquote, urlsplit
 
-from hub import paths
+from hub import config, paths
 
-from . import characters, gestures, keys
+from . import characters, gestures, keys, language
 
 STOP_NAME = "avatar.stop"
 _TYPES = {".js": "text/javascript", ".mjs": "text/javascript", ".json": "application/json", ".wasm": "application/wasm",
@@ -115,6 +115,15 @@ def make_handler(engine: Path, fired: gestures.Queue | None = None) -> type[http
                 except ValueError as error:
                     print(f"gestures of {name}: {error}", file=sys.stderr, flush=True)
                     self._json(gestures.known())
+            elif url.path == "/hub/english.json":
+                name = first("model")
+                try:
+                    self._json(language.table(name if name in characters.names() else None))
+                except ValueError as error:
+                    print(f"english of {name}: {error}", file=sys.stderr, flush=True)
+                    self._json(language.table())
+            elif url.path == "/hub/english.js":
+                self._file(language.ADDON, "text/javascript")
             elif url.path == "/hub/gestures.js":
                 self._file(gestures.ADDON, "text/javascript")
             else:
@@ -132,7 +141,8 @@ def make_handler(engine: Path, fired: gestures.Queue | None = None) -> type[http
             elif self._gesture(url):
                 pass
             elif url.path in ("/", "/index.html"):
-                self._file(engine / "index.html", "text/html", gestures.with_addon)
+                wanted = str(config.load_settings()["avatar"].get("language", "en"))
+                self._file(engine / "index.html", "text/html", lambda page: language.with_script(gestures.with_addon(page), wanted))
             elif gestures.engine_file(url.path) in gestures.patched_files():
                 file = gestures.engine_file(url.path)
                 self._file(engine / file, "text/javascript", lambda text: gestures.patch(file, text)[0])

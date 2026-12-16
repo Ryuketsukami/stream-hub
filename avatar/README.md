@@ -40,6 +40,7 @@ uv run hub avatar stop
 | `mode` | `camera` | `camera` (webcam and microphone), `mouse`, or `demo` (a scripted act). |
 | `background` | `transparent` | `green` is for the fallback below. |
 | `engine_dir` | empty | Another copy of the engine, for example one that also holds the build tools. |
+| `language` | `en` | The engine writes its panel and messages in Japanese. With `en` the page server adds a script that shows them in English (`addon/english.json`); `ja` leaves the page as it is. |
 
 `data/characters/<name>/character.toml`:
 
@@ -60,6 +61,8 @@ full = "zoom=0.24&cx=1500&cy=4000"   # whole body
 2. Add a browser source. URL: the output of `uv run hub avatar url --view bust`. Width 720, height 960 is a good start for a bust.
 3. The webcam and the microphone. OBS's built-in browser cannot show a permission question, so it refuses both unless OBS is started with the option `--use-fake-ui-for-media-stream`. Add it to the OBS shortcut. This is the first thing to test with the streamer at the PC. The engine's author has not tested it either.
 4. If the camera still does not work inside OBS: open the address from `hub avatar url --background green` in a normal browser window, capture that window in OBS and key out the green.
+
+A character adds English for its own texts (its expressions, the labels of its swinging parts) under `[english]` in its `character.toml`, as `"日本語" = "English"`. The script only changes the text a person reads; the names the engine works with stay as they are.
 
 Tuning (how far the head turns, mouth size, sway) is done in the engine's own panel: open the address without `ui=0` in a normal browser, adjust, press the engine's "copy URL for OBS" button, and put the options it adds into `page` in `character.toml`.
 
