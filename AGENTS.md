@@ -22,7 +22,7 @@ Do not guess a command or a file layout from memory. Half of this system is not 
 
 1. **Personal data stays in the data folder.** Settings, secrets, characters, recordings and tokens live in `data/` (or the folder `STREAMHUB_DATA` names), which git ignores. Never write them anywhere else and never commit them to this repo. A character keeps its history in its own private repository inside the data folder (`avatar/README.md`).
 2. **Secrets are named, never shown.** Read them with `hub.config.Secrets`. Never print, log, paste or commit a stream key, token or app secret, and redact any address that contains one.
-3. **No visible windows.** On Windows, start every child process with `creationflags=0x08000000`, and start long-running Python with `pythonw.exe`. OBS is the only window, and the streamer opens it.
+3. **No visible windows.** On Windows, start every child process with `creationflags=0x08000000`, and start long-running Python hidden: `Start-Process -WindowStyle Hidden .venv\Scripts\python.exe`, or the base interpreter's `pythonw.exe`. Not `.venv\Scripts\pythonw.exe`: in a uv environment it is a launcher that starts `python.exe`, and that one opens a console window. OBS is the only window, and the streamer opens it.
 4. **Nothing goes public without the streamer's yes** for the first three streams. Tests never contact a real platform.
 5. **Keep the manual true.** When you change a project, update its `README.md` and the status table in the skill in the same change.
 

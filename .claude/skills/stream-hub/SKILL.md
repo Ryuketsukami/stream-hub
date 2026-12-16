@@ -26,7 +26,7 @@ If a command you want is not in this file or in a project README, it does not ex
 
 1. **Personal data lives in the data folder only**: `data/`, or the folder `STREAMHUB_DATA` names. Git ignores it. Shipped defaults live in the code (`hub/defaults.toml`, `alerts/default_rules.toml`); the person's overrides live in the data folder.
 2. **Secrets by name.** `hub.config.Secrets().get("TWITCH_STREAM_KEY")`. Never print, log or commit a value. `hub doctor` and `hub live targets` report names only, and so must you.
-3. **No visible windows on Windows.** Child processes get `creationflags=0x08000000`. To start a server from an agent session use `.venv\Scripts\pythonw.exe -m hub.cli ...`. OBS is a window the streamer opens.
+3. **No visible windows on Windows.** Child processes get `creationflags=0x08000000`. To start a server from an agent session use `Start-Process -WindowStyle Hidden .venv\Scripts\python.exe -m hub.cli ...`. OBS is a window the streamer opens. Never `.venv\Scripts\pythonw.exe`: in a uv environment it is a launcher that starts `python.exe`, which opens a console window.
 4. **Bind to 127.0.0.1.** The relay has no password and the alerts server trusts its caller. Neither may listen on a public address.
 5. **Nothing public without approval** while the session is one of the first three (`[clips] approve_first_streams`).
 6. **Tests never contact a real platform.** Stand-ins only.
@@ -68,7 +68,7 @@ Then fill `data/secrets.env`. `docs/accounts.md` lists every account and key and
 nohup uv run hub alerts serve > /dev/null 2>&1 &
 
 # Windows (PowerShell), no window
-Start-Process -WindowStyle Hidden .venv\Scripts\pythonw.exe -ArgumentList '-m','hub.cli','alerts','serve'
+Start-Process -WindowStyle Hidden .venv\Scripts\python.exe -ArgumentList '-m','hub.cli','alerts','serve'
 ```
 
 The relay starts the same way with `'-m','hub.cli','live','relay','up'` and the avatar page with `'-m','hub.cli','avatar','serve'`. Watch the relay with `uv run hub live relay status`. Stop with `uv run hub alerts stop`, `uv run hub avatar stop` and `uv run hub live relay down`.
